@@ -12,7 +12,7 @@ type Request struct {
 	JSONRPC string          `json:"jsonrpc"`
 	Method  string          `json:"method"`
 	Params  json.RawMessage `json:"params"`
-	ID      *RequestID      `json:"id"`
+	ID      *RequestID      `json:"id,omitempty"`
 }
 
 // RequestID defines a request ID that can be string, number, or null.
