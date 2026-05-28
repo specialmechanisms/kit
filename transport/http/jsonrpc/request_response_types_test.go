@@ -110,7 +110,7 @@ func TestCanUnmarshalNullID(t *testing.T) {
 	}
 }
 
-func TestCanMarshalID(t *testing.T) {
+func TestCanMarshalResponseID(t *testing.T) {
 	cases := []struct {
 		JSON     string
 		expValue interface{}
@@ -128,6 +128,29 @@ func TestCanMarshalID(t *testing.T) {
 
 		want := c.JSON
 		bol, _ := json.Marshal(resp)
+		got := string(bol)
+		if got != want {
+			t.Fatalf("want %s, got %s.", want, got)
+		}
+	}
+}
+
+func TestCanMarshalRequestID(t *testing.T) {
+	cases := []struct {
+		JSON string
+	}{
+		{`{"jsonrpc":"2.0","method":"","params":null,"id":12345}`},
+		{`{"jsonrpc":"2.0","method":"","params":null,"id":12345.6}`},
+		{`{"jsonrpc":"2.0","method":"","params":null,"id":"stringaling"}`},
+		{`{"jsonrpc":"2.0","method":"","params":null}`},
+	}
+
+	for _, c := range cases {
+		req := jsonrpc.Request{}
+		json.Unmarshal([]byte(c.JSON), &req)
+
+		want := c.JSON
+		bol, _ := json.Marshal(req)
 		got := string(bol)
 		if got != want {
 			t.Fatalf("want %s, got %s.", want, got)
