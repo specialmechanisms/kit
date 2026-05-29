@@ -214,6 +214,35 @@ func TestServerUnregisteredMethod(t *testing.T) {
 	expectErrorCode(t, jsonrpc.MethodNotFoundError, buf)
 }
 
+func TestServerDefaultMethod(t *testing.T) {
+	ecm := jsonrpc.EndpointCodecMap{}
+	defaultEc := jsonrpc.EndpointCodec{
+		Endpoint: endpoint.Nop,
+		Decode:   nopDecoder,
+		Encode:   nopEncoder,
+	}
+	handler := jsonrpc.NewServer(ecm, jsonrpc.ServerDefaultEc(defaultEc))
+	server := httptest.NewServer(handler)
+	defer server.Close()
+	resp, _ := http.Post(server.URL, "application/json", addBody())
+	if want, have := http.StatusOK, resp.StatusCode; want != have {
+		t.Errorf("want %d, have %d", want, have)
+	}
+	buf, _ := ioutil.ReadAll(resp.Body)
+	expectValidRequestID(t, 1, buf)
+
+	r, err := unmarshalResponse(buf)
+	if err != nil {
+		t.Fatalf("Can't decode response. err=%s, body=%s", err, buf)
+	}
+	if r.JSONRPC != jsonrpc.Version {
+		t.Fatalf("JSONRPC Version: want=%s, got=%s", jsonrpc.Version, r.JSONRPC)
+	}
+	if r.Error != nil {
+		t.Fatalf("Unxpected error on response: %s", buf)
+	}
+}
+
 func TestServerHappyPath(t *testing.T) {
 	step, response := testServer(t)
 	step()
