@@ -18,6 +18,7 @@ var requestIDKey requestIDKeyType
 // Server wraps an endpoint and implements http.Handler.
 type Server struct {
 	ecm          EndpointCodecMap
+	defaultEc    *EndpointCodec
 	before       []httptransport.RequestFunc
 	beforeCodec  []RequestFunc
 	after        []httptransport.ServerResponseFunc
@@ -44,6 +45,13 @@ func NewServer(
 
 // ServerOption sets an optional parameter for servers.
 type ServerOption func(*Server)
+
+// ServerDefaultEc sets a default endpoint to use when no method
+// is specified in the request.
+// By default, no default endpoint is registered.
+func ServerDefaultEc(defaultEc EndpointCodec) ServerOption {
+	return func(s *Server) { s.defaultEc = &defaultEc }
+}
 
 // ServerBefore functions are executed on the HTTP request object before the
 // request is decoded.
@@ -126,9 +134,11 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Get the endpoint and codecs from the map using the method
-	// defined in the JSON  object
+	// defined in the JSON object
 	ecm, ok := s.ecm[req.Method]
-	if !ok {
+	if !ok && s.defaultEc != nil {
+		ecm = *s.defaultEc
+	} else if !ok {
 		err := methodNotFoundError(fmt.Sprintf("Method %s was not found.", req.Method))
 		s.logger.Log("err", err)
 		s.errorEncoder(ctx, err, w)
